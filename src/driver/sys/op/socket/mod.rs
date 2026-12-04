@@ -1,4 +1,3 @@
-use core::mem::ManuallyDrop;
 use std::os::fd::{AsFd, OwnedFd};
 
 use crate::{
@@ -135,14 +134,12 @@ where
 }
 
 pub struct CloseSocket {
-    pub(crate) fd: ManuallyDrop<OwnedFd>,
+    pub(crate) fd: Option<OwnedFd>,
 }
 
 impl CloseSocket {
     pub fn new(fd: OwnedFd) -> Self {
-        Self {
-            fd: ManuallyDrop::new(fd),
-        }
+        Self { fd: Some(fd) }
     }
 }
 

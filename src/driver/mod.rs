@@ -4,8 +4,8 @@ mod fd;
 mod key;
 mod sys;
 
-pub use cancel::*;
-pub use fd::*;
+pub use cancel::Cancel;
+pub use fd::SharedFd;
 pub use key::Key;
 pub use sys::*;
 
@@ -23,7 +23,10 @@ pub enum PushEntry<K, R> {
 
 impl<K, R> PushEntry<K, R> {
     pub const fn is_ready(&self) -> bool {
-        matches!(self, Self::Ready(_))
+        match self {
+            Self::Ready(_) => true,
+            _ => false,
+        }
     }
 
     pub fn take_ready(self) -> Option<R> {

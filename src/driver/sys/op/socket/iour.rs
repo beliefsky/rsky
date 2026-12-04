@@ -1,5 +1,5 @@
 use alloc::vec::Vec;
-use core::mem::{self, MaybeUninit};
+use core::mem::{self, ManuallyDrop, MaybeUninit};
 use io_uring::{opcode, types};
 use std::os::fd::{AsFd, AsRawFd, FromRawFd, OwnedFd};
 
@@ -133,9 +133,21 @@ unsafe impl OpCode for CloseSocket {
     type Control = ();
 
     fn create_entry(&mut self, _: &mut Self::Control) -> OpEntry {
-        opcode::Close::new(types::Fd(self.fd.as_fd().as_raw_fd()))
-            .build()
-            .into()
+        let fd = match &self.fd {
+            Some(v) => v.as_raw_fd(),
+            None => unreachable!(),
+        };
+        opcode::Close::new(types::Fd(fd)).build().into()
+    }
+
+    unsafe fn set_result(&mut self, _: &mut Self::Control, res: &io::Result<usize>, _: &Extra) {
+        let fd = self.fd.take().expect("fd is None");
+        match res {
+            Ok(_) => {
+                let _ = ManuallyDrop::new(fd);
+            }
+            _ => (),
+        };
     }
 }
 

@@ -35,21 +35,6 @@ fn test_rsky() -> io::Result<()> {
     Ok(())
 }
 
-#[test]
-fn test_compio() {
-    compio::runtime::Runtime::new().unwrap().block_on(async {
-        let res = compio::net::TcpListener::bind("127.0.0.1:3000").await;
-        match res {
-            Ok(_) => {
-                println!("服务器已启动，监听在 127.0.0.1:3000");
-            }
-            Err(e) => {
-                println!("服务器启动失败：{}", e);
-            }
-        }
-    });
-}
-
 pub struct TestSync {
     name: &'static str,
     num: i32,
