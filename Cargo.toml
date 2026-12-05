@@ -14,11 +14,6 @@ thin-cell = {version = "^0.2", features = ["weak"]}
 
 slotmap = "^1.1"
 
-
-[dev-dependencies]
-compio = {version = "^0.19", features = ["net"]}
-
-
 [profile.release]
 lto = true
 codegen-units = 1

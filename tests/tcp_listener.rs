@@ -1,10 +1,10 @@
 use core::net::SocketAddr;
-use rsky::io;
-use rsky::net::TcpListener;
-use rsky::net::TcpStream;
-use rsky::os::net::Shutdown;
-use rsky::os::net::SockAddr;
-use rsky::runtime;
+use rsky::{
+    io,
+    net::{TcpListener, TcpStream},
+    os::net::{Shutdown, SockAddr},
+    runtime,
+};
 
 #[test]
 fn test_rsky() -> io::Result<()> {
@@ -33,21 +33,6 @@ fn test_rsky() -> io::Result<()> {
     });
     println!("exit");
     Ok(())
-}
-
-#[test]
-fn test_compio() {
-    compio::runtime::Runtime::new().unwrap().block_on(async {
-        let res = compio::net::TcpListener::bind("127.0.0.1:3000").await;
-        match res {
-            Ok(_) => {
-                println!("服务器已启动，监听在 127.0.0.1:3000");
-            }
-            Err(e) => {
-                println!("服务器启动失败：{}", e);
-            }
-        }
-    });
 }
 
 pub struct TestSync {
