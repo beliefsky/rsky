@@ -1,5 +1,5 @@
 use alloc::vec::Vec;
-use core::mem::{self, ManuallyDrop, MaybeUninit};
+use core::mem::{self, ManuallyDrop};
 use io_uring::{opcode, types};
 use std::os::fd::{AsFd, AsRawFd, FromRawFd, OwnedFd};
 
@@ -200,7 +200,7 @@ where
     type Control = VectoredMsgControl;
 
     unsafe fn init(&mut self, msg: &mut Self::Control) {
-        let vec = msg.buf.write(
+        msg.buf = Some(
             self.buffer
                 .spare_mut()
                 .filter(|v| !v.is_empty())
@@ -208,13 +208,16 @@ where
                 .collect(),
         );
 
-        msg.msg_hdr.set_mut_vec(vec.as_mut_slice());
+        match &mut msg.buf {
+            Some(b) => msg.msg_hdr.set_mut_vec(b.as_mut_slice()),
+            None => unreachable!(),
+        }
     }
 
     fn create_entry(&mut self, msg: &mut Self::Control) -> OpEntry {
         opcode::RecvMsg::new(
             types::Fd(self.fd.as_fd().as_raw_fd()),
-            msg.msg_hdr.as_ptr() as _,
+            msg.msg_hdr.as_mut_ptr() as _,
         )
         .flags(self.flags.flags())
         .build()
@@ -230,20 +233,24 @@ where
     type Control = VectoredMsgControl;
 
     unsafe fn init(&mut self, msg: &mut Self::Control) {
-        let vec = msg.buf.write(
+        msg.buf = Some(
             self.buffer
                 .pos_ref()
                 .filter(|v| !v.is_empty())
                 .map(IoVec::from_slice)
                 .collect(),
         );
-        msg.msg_hdr.set_ref_vec(vec.as_slice());
+
+        match &msg.buf {
+            Some(b) => msg.msg_hdr.set_ref_vec(b.as_slice()),
+            None => unreachable!(),
+        }
     }
 
     fn create_entry(&mut self, msg: &mut Self::Control) -> OpEntry {
         opcode::SendMsg::new(
             types::Fd(self.fd.as_fd().as_raw_fd()),
-            msg.msg_hdr.as_mut_ptr() as _,
+            msg.msg_hdr.as_ptr() as _,
         )
         .flags(self.flags.flags())
         .build()
@@ -253,14 +260,14 @@ where
 
 pub struct VectoredMsgControl {
     pub(super) msg_hdr: Msghdr,
-    pub(super) buf: MaybeUninit<Vec<IoVec>>,
+    pub(super) buf: Option<Vec<IoVec>>,
 }
 
 impl Default for VectoredMsgControl {
     fn default() -> Self {
         Self {
             msg_hdr: unsafe { mem::zeroed() },
-            buf: MaybeUninit::uninit(),
+            buf: None,
         }
     }
 }

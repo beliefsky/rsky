@@ -1,10 +1,10 @@
 use core::net::SocketAddr;
-use rsky::io;
-use rsky::net::TcpListener;
-use rsky::net::TcpStream;
-use rsky::os::net::Shutdown;
-use rsky::os::net::SockAddr;
-use rsky::runtime;
+use rsky::{
+    io,
+    net::{TcpListener, TcpStream},
+    os::net::{Shutdown, SockAddr},
+    runtime,
+};
 
 #[test]
 fn test_rsky() -> io::Result<()> {
