@@ -7,9 +7,8 @@ use rsky::{
 };
 
 #[test]
-fn test_rsky() -> io::Result<()> {
+fn test_tcp_listener() -> io::Result<()> {
     let runtime = runtime::Runtime::new()?;
-    println!("hello world");
 
     runtime.block_on(async {
         println!("main");

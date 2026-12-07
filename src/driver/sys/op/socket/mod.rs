@@ -1,4 +1,4 @@
-use std::os::fd::{AsFd, OwnedFd};
+mod iour;
 
 use crate::{
     io::{IoBuf, IoBufMut, IoVectoredBuf, IoVectoredBufMut},
@@ -7,8 +7,7 @@ use crate::{
         SocketType,
     },
 };
-
-mod iour;
+use std::os::fd::{AsFd, OwnedFd};
 
 pub struct CreateSocket {
     pub(crate) domain: AddressFamily,

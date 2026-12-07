@@ -15,19 +15,8 @@ pub struct TcpListener {
 }
 
 impl TcpListener {
-    pub async fn bind<Addr: SockAddrArgs>(
-        addr: Addr,
-        opts: &TcpListenerOptions,
-    ) -> io::Result<Self> {
-        let socket =
-            Socket::new(addr.addr_family(), SocketType::STREAM, Some(Protocol::TCP)).await?;
-
-        if let Err(e) = Self::bind_with_opt(&socket, addr, opts).await {
-            let _ = socket.close().await;
-            Err(e)
-        } else {
-            Ok(Self { inner: socket })
-        }
+    pub async fn bind<Addr: SockAddrArgs>(addr: Addr) -> io::Result<Self> {
+        Self::opts().bind(addr).await
     }
 
     pub fn opts() -> TcpListenerOptions {
@@ -45,7 +34,22 @@ impl TcpListener {
         self.inner.close()
     }
 
-    async fn bind_with_opt<A: SockAddrArgs>(
+    async fn bind_with_opt<Addr: SockAddrArgs>(
+        addr: Addr,
+        opts: &TcpListenerOptions,
+    ) -> io::Result<Self> {
+        let socket =
+            Socket::new(addr.addr_family(), SocketType::STREAM, Some(Protocol::TCP)).await?;
+
+        if let Err(e) = Self::bind_impl(&socket, addr, opts).await {
+            let _ = socket.close().await;
+            Err(e)
+        } else {
+            Ok(Self { inner: socket })
+        }
+    }
+
+    async fn bind_impl<A: SockAddrArgs>(
         socket: &Socket,
         addr: A,
         opts: &TcpListenerOptions,
@@ -216,7 +220,7 @@ impl TcpListenerOptions {
     }
 
     pub async fn bind<Addr: SockAddrArgs>(&self, addr: Addr) -> io::Result<TcpListener> {
-        TcpListener::bind(addr, self).await
+        TcpListener::bind_with_opt(addr, self).await
     }
 }
 

@@ -1,5 +1,5 @@
 use crate::io::{Bytes, BytesMut, Slice};
-use alloc::{boxed::Box, rc::Rc, string::String, sync::Arc, vec::Vec};
+use alloc::{alloc::Allocator, boxed::Box, rc::Rc, string::String, sync::Arc, vec::Vec};
 use core::{mem::MaybeUninit, ops::RangeBounds, slice};
 
 const _: [&dyn IoBuf; 0] = [];
@@ -18,7 +18,10 @@ pub trait IoBuf: 'static {
     }
 }
 
-impl<B: IoBuf + ?Sized> IoBuf for &'static B {
+impl<B> IoBuf for &'static B
+where
+    B: IoBuf + ?Sized,
+{
     #[inline]
     fn pos_ref(&self) -> &[u8] {
         (**self).pos_ref()
@@ -34,7 +37,10 @@ impl<B: IoBuf + ?Sized> IoBuf for &'static B {
     }
 }
 
-impl<B: IoBuf + ?Sized> IoBuf for &'static mut B {
+impl<B> IoBuf for &'static mut B
+where
+    B: IoBuf + ?Sized,
+{
     #[inline]
     fn pos_ref(&self) -> &[u8] {
         (**self).pos_ref()
@@ -50,7 +56,11 @@ impl<B: IoBuf + ?Sized> IoBuf for &'static mut B {
     }
 }
 
-impl<B: IoBuf + ?Sized + 'static> IoBuf for Box<B> {
+impl<B, A> IoBuf for Box<B, A>
+where
+    B: IoBuf + ?Sized + 'static,
+    A: Allocator + 'static,
+{
     #[inline]
     fn pos_ref(&self) -> &[u8] {
         (**self).pos_ref()
@@ -66,7 +76,10 @@ impl<B: IoBuf + ?Sized + 'static> IoBuf for Box<B> {
     }
 }
 
-impl<B: IoBuf + ?Sized + 'static> IoBuf for Rc<B> {
+impl<B> IoBuf for Rc<B>
+where
+    B: IoBuf + ?Sized + 'static,
+{
     #[inline]
     fn pos_ref(&self) -> &[u8] {
         (**self).pos_ref()
@@ -82,7 +95,10 @@ impl<B: IoBuf + ?Sized + 'static> IoBuf for Rc<B> {
     }
 }
 
-impl<B: IoBuf + ?Sized + 'static> IoBuf for Arc<B> {
+impl<B> IoBuf for Arc<B>
+where
+    B: IoBuf + ?Sized + 'static,
+{
     #[inline]
     fn pos_ref(&self) -> &[u8] {
         (**self).pos_ref()
@@ -192,7 +208,10 @@ pub trait IoBufMut: 'static {
     }
 }
 
-impl<B: IoBufMut + ?Sized> IoBufMut for &'static mut B {
+impl<B> IoBufMut for &'static mut B
+where
+    B: IoBufMut + ?Sized,
+{
     #[inline]
     fn spare_mut(&mut self) -> &mut [MaybeUninit<u8>] {
         (**self).spare_mut()
@@ -208,7 +227,11 @@ impl<B: IoBufMut + ?Sized> IoBufMut for &'static mut B {
     }
 }
 
-impl<B: IoBufMut + ?Sized + 'static> IoBufMut for Box<B> {
+impl<B, A> IoBufMut for Box<B, A>
+where
+    B: IoBufMut + ?Sized + 'static,
+    A: Allocator + 'static,
+{
     #[inline]
     fn spare_mut(&mut self) -> &mut [MaybeUninit<u8>] {
         (**self).spare_mut()

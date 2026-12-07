@@ -1,0 +1,253 @@
+use std::os::fd::OwnedFd;
+
+use crate::{
+    driver::{
+        SharedFd,
+        op::{
+            CloseFile, OpenFile, Read, ReadAt, ReadVectored, ReadVectoredAt, TruncateFile, Write,
+            WriteAt, WriteVectored, WriteVectoredAt,
+        },
+    },
+    io::{self, AsyncRead, BufResult, IoBuf, IoBufMut, IoVectoredBuf, IoVectoredBufMut},
+    os::fs::{CurrentDir, Mode, OpenFlags, PathArgs},
+    runtime::{self, Attacher},
+};
+
+#[derive(Clone)]
+#[repr(transparent)]
+pub struct File {
+    pub(crate) fs: Attacher<OwnedFd>,
+}
+
+impl File {
+    pub async fn open<P: PathArgs>(path: P) -> io::Result<Self> {
+        Self::opts().flags(OpenFlags::RDONLY).open(path).await
+    }
+
+    pub async fn create<P: PathArgs>(path: P) -> io::Result<Self> {
+        Self::opts()
+            .flags(
+                OpenFlags::WRONLY
+                    .union(OpenFlags::CREATE)
+                    .union(OpenFlags::TRUNC),
+            )
+            .mode(
+                Mode::IRUSR
+                    .union(Mode::IWUSR)
+                    .union(Mode::IRGRP)
+                    .union(Mode::IWGRP)
+                    .union(Mode::IROTH)
+                    .union(Mode::IWOTH),
+            )
+            .open(path)
+            .await
+    }
+
+    pub async fn create_new<P: PathArgs>(path: P) -> io::Result<Self> {
+        Self::opts()
+            .flags(
+                OpenFlags::WRONLY
+                    .union(OpenFlags::CREATE)
+                    .union(OpenFlags::EXCL),
+            )
+            .mode(
+                Mode::IRUSR
+                    .union(Mode::IWUSR)
+                    .union(Mode::IRGRP)
+                    .union(Mode::IWGRP)
+                    .union(Mode::IROTH)
+                    .union(Mode::IWOTH),
+            )
+            .open(path)
+            .await
+    }
+
+    pub fn opts() -> FileOptions {
+        FileOptions::default()
+    }
+
+    pub async fn set_len(&self, size: u64) -> io::Result<()> {
+        runtime::submit(TruncateFile::new(self.shared_fd(), size))
+            .await
+            .into_res()
+            .map(|_| ())
+    }
+
+    pub fn close(self) -> impl Future<Output = io::Result<()>> {
+        async move {
+            let fd = self.fs.into_inner().take().await;
+            if let Some(fd) = fd {
+                runtime::submit(CloseFile::new(fd)).await.into_res()?;
+            }
+            Ok(())
+        }
+    }
+
+    pub async fn read<B: IoBufMut>(&self, mut buffer: B) -> BufResult<usize, B> {
+        if !buffer.spare_is_empty() {
+            runtime::submit(Read::new(self.shared_fd(), buffer))
+                .await
+                .map_buf(|b| b.into_inner())
+        } else {
+            BufResult::new(Ok(0), buffer)
+        }
+    }
+
+    pub async fn write<B: IoBuf>(&self, buffer: B) -> BufResult<usize, B> {
+        if !buffer.pos_is_empty() {
+            runtime::submit(Write::new(self.shared_fd(), buffer))
+                .await
+                .map_buf(|b| b.into_inner())
+        } else {
+            BufResult::new(Ok(0), buffer)
+        }
+    }
+
+    pub async fn read_vectored<V: IoVectoredBufMut>(&self, mut buffer: V) -> BufResult<usize, V> {
+        if !buffer.spare_is_empty() {
+            runtime::submit(ReadVectored::new(self.shared_fd(), buffer))
+                .await
+                .map_buf(|b| b.into_inner())
+        } else {
+            BufResult::new(Ok(0), buffer)
+        }
+    }
+
+    pub async fn write_vectored<V: IoVectoredBuf>(&self, buffer: V) -> BufResult<usize, V> {
+        if !buffer.pos_is_empty() {
+            runtime::submit(WriteVectored::new(self.shared_fd(), buffer))
+                .await
+                .map_buf(|b| b.into_inner())
+        } else {
+            BufResult::new(Ok(0), buffer)
+        }
+    }
+
+    pub async fn read_at<B: IoBufMut>(&self, mut buffer: B, offset: u64) -> BufResult<usize, B> {
+        if !buffer.spare_is_empty() {
+            runtime::submit(ReadAt::new(self.shared_fd(), buffer, offset))
+                .await
+                .map_buf(|b| b.into_inner())
+        } else {
+            BufResult::new(Ok(0), buffer)
+        }
+    }
+
+    pub async fn write_at<B: IoBuf>(&self, buffer: B, offset: u64) -> BufResult<usize, B> {
+        if !buffer.pos_is_empty() {
+            runtime::submit(WriteAt::new(self.shared_fd(), buffer, offset))
+                .await
+                .map_buf(|b| b.into_inner())
+        } else {
+            BufResult::new(Ok(0), buffer)
+        }
+    }
+
+    pub async fn read_vectored_at<V: IoVectoredBufMut>(
+        &self,
+        mut buffer: V,
+        offset: u64,
+    ) -> BufResult<usize, V> {
+        if !buffer.spare_is_empty() {
+            runtime::submit(ReadVectoredAt::new(self.shared_fd(), buffer, offset))
+                .await
+                .map_buf(|b| b.into_inner())
+        } else {
+            BufResult::new(Ok(0), buffer)
+        }
+    }
+
+    pub async fn write_vectored_at<V: IoVectoredBuf>(
+        &self,
+        buffer: V,
+        offset: u64,
+    ) -> BufResult<usize, V> {
+        if !buffer.pos_is_empty() {
+            runtime::submit(WriteVectoredAt::new(self.shared_fd(), buffer, offset))
+                .await
+                .map_buf(|b| b.into_inner())
+        } else {
+            BufResult::new(Ok(0), buffer)
+        }
+    }
+
+    async fn open_with_opt<P: PathArgs>(path: P, opts: &FileOptions) -> io::Result<Self> {
+        let (res, op) = runtime::submit(OpenFile::new(CurrentDir, path, opts.flags, opts.mode))
+            .await
+            .into();
+        res?;
+        Self::from_fd(op.into_inner())
+    }
+
+    fn from_fd(fd: OwnedFd) -> io::Result<Self> {
+        Ok(Self {
+            fs: Attacher::new(fd)?,
+        })
+    }
+
+    fn shared_fd(&self) -> SharedFd<OwnedFd> {
+        self.fs.shared_fd()
+    }
+}
+
+impl AsyncRead for File {
+    #[inline]
+    fn read<B: IoBufMut>(&mut self, buf: B) -> impl Future<Output = BufResult<usize, B>> {
+        (&*self).read(buf)
+    }
+
+    fn read_vectored<B: IoVectoredBufMut>(
+        &mut self,
+        buf: B,
+    ) -> impl Future<Output = BufResult<usize, B>> {
+        (&*self).read_vectored(buf)
+    }
+}
+
+impl AsyncRead for &File {
+    #[inline]
+    fn read<B: IoBufMut>(&mut self, buf: B) -> impl Future<Output = BufResult<usize, B>> {
+        (*self).read(buf)
+    }
+
+    fn read_vectored<B: IoVectoredBufMut>(
+        &mut self,
+        buf: B,
+    ) -> impl Future<Output = BufResult<usize, B>> {
+        (*self).read_vectored(buf)
+    }
+}
+
+pub struct FileOptions {
+    flags: OpenFlags,
+    mode: Mode,
+}
+
+impl FileOptions {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn flags(&mut self, flags: OpenFlags) -> &mut Self {
+        self.flags = flags;
+        self
+    }
+
+    pub fn mode(&mut self, mode: Mode) -> &mut Self {
+        self.mode = mode;
+        self
+    }
+
+    pub async fn open<P: PathArgs>(&self, path: P) -> io::Result<File> {
+        File::open_with_opt(path, self).await
+    }
+}
+
+impl Default for FileOptions {
+    fn default() -> Self {
+        Self {
+            flags: OpenFlags::new(),
+            mode: Mode::new(),
+        }
+    }
+}
