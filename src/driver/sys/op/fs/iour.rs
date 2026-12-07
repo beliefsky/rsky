@@ -2,7 +2,7 @@ use core::mem::ManuallyDrop;
 use io_uring::{opcode, types};
 use std::os::fd::{AsFd, AsRawFd, FromRawFd, OwnedFd};
 
-use super::{CloseFile, OpenFile, TruncateFile};
+use super::{CloseFile, OpenFile, Sync, TruncateFile};
 use crate::{
     driver::{Extra, OpCode, OpEntry},
     io,
@@ -55,6 +55,26 @@ where
 
     fn create_entry(&mut self, _: &mut Self::Control) -> OpEntry {
         opcode::Ftruncate::new(types::Fd(self.fd.as_fd().as_raw_fd()), self.size)
+            .build()
+            .into()
+    }
+}
+
+unsafe impl<F> OpCode for Sync<F>
+where
+    F: AsFd,
+{
+    type Control = ();
+
+    fn create_entry(&mut self, _: &mut Self::Control) -> OpEntry {
+        let flags = if self.datasync {
+            types::FsyncFlags::DATASYNC
+        } else {
+            types::FsyncFlags::empty()
+        };
+
+        opcode::Fsync::new(types::Fd(self.fd.as_fd().as_raw_fd()))
+            .flags(flags)
             .build()
             .into()
     }

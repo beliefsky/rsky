@@ -52,6 +52,23 @@ where
     }
 }
 
+pub struct Sync<F>
+where
+    F: AsFd,
+{
+    pub(crate) fd: F,
+    pub(crate) datasync: bool,
+}
+
+impl<F> Sync<F>
+where
+    F: AsFd,
+{
+    pub fn new(fd: F, datasync: bool) -> Self {
+        Self { fd, datasync }
+    }
+}
+
 pub struct CloseFile {
     pub(crate) fd: Option<OwnedFd>,
 }

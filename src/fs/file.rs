@@ -4,8 +4,8 @@ use crate::{
     driver::{
         SharedFd,
         op::{
-            CloseFile, OpenFile, Read, ReadAt, ReadVectored, ReadVectoredAt, TruncateFile, Write,
-            WriteAt, WriteVectored, WriteVectoredAt,
+            CloseFile, OpenFile, Read, ReadAt, ReadVectored, ReadVectoredAt, Sync, TruncateFile,
+            Write, WriteAt, WriteVectored, WriteVectoredAt,
         },
     },
     io::{self, AsyncRead, BufResult, IoBuf, IoBufMut, IoVectoredBuf, IoVectoredBufMut},
@@ -71,6 +71,17 @@ impl File {
             .await
             .into_res()
             .map(|_| ())
+    }
+
+    pub async fn sync_all(&self) -> io::Result<()> {
+        self.sync_impl(true).await
+    }
+    pub async fn sync_data(&self) -> io::Result<()> {
+        self.sync_impl(false).await
+    }
+
+    pub async fn metadata(&self) -> io::Result<()> {
+        unimplemented!()
     }
 
     pub fn close(self) -> impl Future<Output = io::Result<()>> {
@@ -187,6 +198,13 @@ impl File {
 
     fn shared_fd(&self) -> SharedFd<OwnedFd> {
         self.fs.shared_fd()
+    }
+
+    async fn sync_impl(&self, datasync: bool) -> io::Result<()> {
+        runtime::submit(Sync::new(self.shared_fd(), datasync))
+            .await
+            .into_res()
+            .map(|_| ())
     }
 }
 
