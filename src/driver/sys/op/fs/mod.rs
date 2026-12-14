@@ -1,6 +1,7 @@
 mod iour;
 
-use crate::os::fs::{Mode, OpenFlags, PathArgs};
+use crate::os::fs::{Metadata, MetadataFlags, Mode, OpenFlags, PathArgs};
+use core::mem::MaybeUninit;
 use std::os::fd::{AsFd, OwnedFd};
 
 pub struct OpenFile<F, P>
@@ -66,6 +67,32 @@ where
 {
     pub fn new(fd: F, datasync: bool) -> Self {
         Self { fd, datasync }
+    }
+}
+
+pub struct FileStat<F>
+where
+    F: AsFd,
+{
+    pub(crate) fd: F,
+    pub(crate) flags: MetadataFlags,
+    pub(crate) metadata: MaybeUninit<Metadata>,
+}
+
+impl<F> FileStat<F>
+where
+    F: AsFd,
+{
+    pub fn new(fd: F, flags: MetadataFlags) -> Self {
+        Self {
+            fd,
+            flags,
+            metadata: MaybeUninit::uninit(),
+        }
+    }
+
+    pub fn into_inner(self) -> Metadata {
+        unsafe { self.metadata.assume_init() }
     }
 }
 

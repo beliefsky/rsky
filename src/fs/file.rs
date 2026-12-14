@@ -4,12 +4,12 @@ use crate::{
     driver::{
         SharedFd,
         op::{
-            CloseFile, OpenFile, Read, ReadAt, ReadVectored, ReadVectoredAt, Sync, TruncateFile,
-            Write, WriteAt, WriteVectored, WriteVectoredAt,
+            CloseFile, FileStat, OpenFile, Read, ReadAt, ReadVectored, ReadVectoredAt, Sync,
+            TruncateFile, Write, WriteAt, WriteVectored, WriteVectoredAt,
         },
     },
     io::{self, AsyncRead, BufResult, IoBuf, IoBufMut, IoVectoredBuf, IoVectoredBufMut},
-    os::fs::{CurrentDir, Mode, OpenFlags, PathArgs},
+    os::fs::{CurrentDir, Metadata, MetadataFlags, Mode, OpenFlags, PathArgs},
     runtime::{self, Attacher},
 };
 
@@ -20,6 +20,13 @@ pub struct File {
 }
 
 impl File {
+    const DEFAULT: Mode = Mode::IRUSR
+        .union(Mode::IWUSR)
+        .union(Mode::IRGRP)
+        .union(Mode::IWGRP)
+        .union(Mode::IROTH)
+        .union(Mode::IWOTH);
+
     pub async fn open<P: PathArgs>(path: P) -> io::Result<Self> {
         Self::opts().flags(OpenFlags::RDONLY).open(path).await
     }
@@ -31,14 +38,7 @@ impl File {
                     .union(OpenFlags::CREATE)
                     .union(OpenFlags::TRUNC),
             )
-            .mode(
-                Mode::IRUSR
-                    .union(Mode::IWUSR)
-                    .union(Mode::IRGRP)
-                    .union(Mode::IWGRP)
-                    .union(Mode::IROTH)
-                    .union(Mode::IWOTH),
-            )
+            .mode(Self::DEFAULT)
             .open(path)
             .await
     }
@@ -50,14 +50,7 @@ impl File {
                     .union(OpenFlags::CREATE)
                     .union(OpenFlags::EXCL),
             )
-            .mode(
-                Mode::IRUSR
-                    .union(Mode::IWUSR)
-                    .union(Mode::IRGRP)
-                    .union(Mode::IWGRP)
-                    .union(Mode::IROTH)
-                    .union(Mode::IWOTH),
-            )
+            .mode(Self::DEFAULT)
             .open(path)
             .await
     }
@@ -80,8 +73,12 @@ impl File {
         self.sync_impl(false).await
     }
 
-    pub async fn metadata(&self) -> io::Result<()> {
-        unimplemented!()
+    pub async fn metadata(&self, flags: MetadataFlags) -> io::Result<Metadata> {
+        let (res, op) = runtime::submit(FileStat::new(self.shared_fd(), flags))
+            .await
+            .into_parts();
+        res?;
+        Ok(op.into_inner())
     }
 
     pub fn close(self) -> impl Future<Output = io::Result<()>> {

@@ -2,8 +2,6 @@ use crate::os::sys::{io, net};
 
 pub type RawAddressFamily = net::SaFamily;
 
-pub const SOCK_CLOEXEC: i32 = io::O_CLOEXEC;
-
 #[derive(Clone, Copy, Eq, PartialEq, Hash)]
 #[repr(transparent)]
 pub struct AddressFamily(RawAddressFamily);

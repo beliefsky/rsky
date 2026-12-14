@@ -31,7 +31,7 @@ impl OpenFlags {
     }
 
     #[inline]
-    pub fn union(self, flag: Self) -> Self {
+    pub const fn union(self, flag: Self) -> Self {
         Self(self.0 | flag.0)
     }
 
@@ -71,7 +71,7 @@ impl Mode {
     }
 
     #[inline]
-    pub fn union(self, flag: Self) -> Self {
+    pub const fn union(self, flag: Self) -> Self {
         Self(self.0 | flag.0)
     }
 

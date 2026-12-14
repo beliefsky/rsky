@@ -2,12 +2,14 @@ use core::mem::ManuallyDrop;
 use io_uring::{opcode, types};
 use std::os::fd::{AsFd, AsRawFd, FromRawFd, OwnedFd};
 
-use super::{CloseFile, OpenFile, Sync, TruncateFile};
+use super::{CloseFile, FileStat, OpenFile, Sync, TruncateFile};
 use crate::{
     driver::{Extra, OpCode, OpEntry},
     io,
-    os::fs::{OpenFlags, Path, PathArgs},
+    os::fs::{OpenFlags, Path, PathArgs, sys},
 };
+
+const EMPTY_PATH: &[u8] = b"\0";
 
 unsafe impl<F, P> OpCode for OpenFile<F, P>
 where
@@ -77,6 +79,25 @@ where
             .flags(flags)
             .build()
             .into()
+    }
+}
+
+unsafe impl<F> OpCode for FileStat<F>
+where
+    F: AsFd,
+{
+    type Control = ();
+
+    fn create_entry(&mut self, _: &mut Self::Control) -> OpEntry {
+        opcode::Statx::new(
+            types::Fd(self.fd.as_fd().as_raw_fd()),
+            EMPTY_PATH.as_ptr() as _,
+            self.metadata.as_mut_ptr() as _,
+        )
+        .flags(sys::AT_EMPTY_PATH)
+        .mask(self.flags.bits())
+        .build()
+        .into()
     }
 }
 
