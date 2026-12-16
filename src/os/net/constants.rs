@@ -1,4 +1,4 @@
-use crate::os::sys::{io, net};
+use crate::os::sys::net;
 
 pub type RawAddressFamily = net::SaFamily;
 
