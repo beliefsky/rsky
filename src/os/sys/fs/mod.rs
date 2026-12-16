@@ -45,4 +45,6 @@ mod x86_64 {
     pub(crate) const O_EXCL: u32 = 128;
     pub(crate) const O_TRUNC: u32 = 512;
     pub(crate) const O_APPEND: u32 = 1024;
+    pub(crate) const O_DIRECT: u32 = 0x4000;
+    pub(crate) const O_DIRECTORY: u32 = 0x10000;
 }

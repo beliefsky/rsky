@@ -54,7 +54,7 @@ impl DriverFlags {
     }
 
     fn contains(&self, other: Self) -> bool {
-        (self.0 & other.0) != 0
+        (self.0 & other.0) == other.0
     }
 }
 

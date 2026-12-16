@@ -22,7 +22,7 @@ impl MaybePath {
         unsafe { Path::from_bytes_unchecked(&self.inner, self.check()) }
     }
 
-    pub fn as_maybe_path_bytes(&self) -> &[u8] {
+    pub fn as_bytes(&self) -> &[u8] {
         if self.inner.is_empty() {
             b"\0"
         } else {
@@ -58,7 +58,7 @@ impl Path {
 }
 
 pub trait PathArgs: 'static {
-    fn as_path(&self) -> &MaybePath;
+    fn as_maybe_path(&self) -> &MaybePath;
 }
 
 impl<T> PathArgs for &'static T
@@ -66,8 +66,8 @@ where
     T: PathArgs + ?Sized,
 {
     #[inline]
-    fn as_path(&self) -> &MaybePath {
-        (**self).as_path()
+    fn as_maybe_path(&self) -> &MaybePath {
+        (**self).as_maybe_path()
     }
 }
 
@@ -76,8 +76,8 @@ where
     T: PathArgs + ?Sized,
 {
     #[inline]
-    fn as_path(&self) -> &MaybePath {
-        (**self).as_path()
+    fn as_maybe_path(&self) -> &MaybePath {
+        (**self).as_maybe_path()
     }
 }
 
@@ -87,8 +87,8 @@ where
     A: Allocator + 'static,
 {
     #[inline]
-    fn as_path(&self) -> &MaybePath {
-        (**self).as_path()
+    fn as_maybe_path(&self) -> &MaybePath {
+        (**self).as_maybe_path()
     }
 }
 
@@ -97,8 +97,8 @@ where
     T: PathArgs + ?Sized + 'static,
 {
     #[inline]
-    fn as_path(&self) -> &MaybePath {
-        (**self).as_path()
+    fn as_maybe_path(&self) -> &MaybePath {
+        (**self).as_maybe_path()
     }
 }
 
@@ -107,49 +107,49 @@ where
     T: PathArgs + ?Sized + 'static,
 {
     #[inline]
-    fn as_path(&self) -> &MaybePath {
-        (**self).as_path()
+    fn as_maybe_path(&self) -> &MaybePath {
+        (**self).as_maybe_path()
     }
 }
 
 impl PathArgs for MaybePath {
-    fn as_path(&self) -> &MaybePath {
+    fn as_maybe_path(&self) -> &MaybePath {
         self
     }
 }
 
 impl PathArgs for Path {
-    fn as_path(&self) -> &MaybePath {
+    fn as_maybe_path(&self) -> &MaybePath {
         MaybePath::from_bytes(self.as_path_bytes())
     }
 }
 
 impl PathArgs for str {
-    fn as_path(&self) -> &MaybePath {
+    fn as_maybe_path(&self) -> &MaybePath {
         MaybePath::from_str(self)
     }
 }
 
 impl PathArgs for [u8] {
-    fn as_path(&self) -> &MaybePath {
+    fn as_maybe_path(&self) -> &MaybePath {
         MaybePath::from_bytes(self)
     }
 }
 
 impl<const N: usize> PathArgs for [u8; N] {
-    fn as_path(&self) -> &MaybePath {
+    fn as_maybe_path(&self) -> &MaybePath {
         MaybePath::from_bytes(self)
     }
 }
 
 impl PathArgs for String {
-    fn as_path(&self) -> &MaybePath {
+    fn as_maybe_path(&self) -> &MaybePath {
         MaybePath::from_bytes(self.as_bytes())
     }
 }
 
 impl PathArgs for Vec<u8> {
-    fn as_path(&self) -> &MaybePath {
+    fn as_maybe_path(&self) -> &MaybePath {
         MaybePath::from_bytes(self.as_ref())
     }
 }

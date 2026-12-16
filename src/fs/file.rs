@@ -4,10 +4,11 @@ use crate::{
     driver::{
         SharedFd,
         op::{
-            CloseFile, FileStat, OpenFile, Read, ReadAt, ReadVectored, ReadVectoredAt, Sync,
-            TruncateFile, Write, WriteAt, WriteVectored, WriteVectoredAt,
+            CloseFile, OpenFile, Read, ReadAt, ReadVectored, ReadVectoredAt, Sync, TruncateFile,
+            Write, WriteAt, WriteVectored, WriteVectoredAt,
         },
     },
+    fs::general,
     io::{self, AsyncRead, BufResult, IoBuf, IoBufMut, IoVectoredBuf, IoVectoredBufMut},
     os::fs::{CurrentDir, Metadata, MetadataFlags, Mode, OpenFlags, PathArgs},
     runtime::{self, Attacher},
@@ -16,7 +17,7 @@ use crate::{
 #[derive(Clone)]
 #[repr(transparent)]
 pub struct File {
-    pub(crate) fs: Attacher<OwnedFd>,
+    fs: Attacher<OwnedFd>,
 }
 
 impl File {
@@ -74,11 +75,7 @@ impl File {
     }
 
     pub async fn metadata(&self, flags: MetadataFlags) -> io::Result<Metadata> {
-        let (res, op) = runtime::submit(FileStat::new(self.shared_fd(), flags))
-            .await
-            .into_parts();
-        res?;
-        Ok(op.into_inner())
+        Metadata::from_get(self, flags).await
     }
 
     pub fn close(self) -> impl Future<Output = io::Result<()>> {
@@ -89,6 +86,10 @@ impl File {
             }
             Ok(())
         }
+    }
+
+    pub async fn remove<P: PathArgs>(path: P) -> io::Result<()> {
+        general::remove(path, false).await
     }
 
     pub async fn read<B: IoBufMut>(&self, mut buffer: B) -> BufResult<usize, B> {
@@ -179,22 +180,14 @@ impl File {
         }
     }
 
-    async fn open_with_opt<P: PathArgs>(path: P, opts: &FileOptions) -> io::Result<Self> {
-        let (res, op) = runtime::submit(OpenFile::new(CurrentDir, path, opts.flags, opts.mode))
-            .await
-            .into();
-        res?;
-        Self::from_fd(op.into_inner())
+    pub(super) fn shared_fd(&self) -> SharedFd<OwnedFd> {
+        self.fs.shared_fd()
     }
 
     fn from_fd(fd: OwnedFd) -> io::Result<Self> {
         Ok(Self {
             fs: Attacher::new(fd)?,
         })
-    }
-
-    fn shared_fd(&self) -> SharedFd<OwnedFd> {
-        self.fs.shared_fd()
     }
 
     async fn sync_impl(&self, datasync: bool) -> io::Result<()> {
@@ -254,7 +247,20 @@ impl FileOptions {
     }
 
     pub async fn open<P: PathArgs>(&self, path: P) -> io::Result<File> {
-        File::open_with_opt(path, self).await
+        let (res, op) = runtime::submit(OpenFile::new(CurrentDir, path, self.flags, self.mode))
+            .await
+            .into();
+        res?;
+        File::from_fd(op.into_inner())
+    }
+
+    pub async fn open_at<P: PathArgs>(&self, dir: &File, path: P) -> io::Result<File> {
+        let (res, op) =
+            runtime::submit(OpenFile::new(dir.shared_fd(), path, self.flags, self.mode))
+                .await
+                .into();
+        res?;
+        File::from_fd(op.into_inner())
     }
 }
 

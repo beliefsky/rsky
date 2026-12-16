@@ -75,7 +75,7 @@ impl MetadataFlags {
 
     #[inline]
     pub fn contains(self, flag: Self) -> bool {
-        (self.0 & flag.0) != 0
+        (self.0 & flag.0) == flag.0
     }
 
     #[inline]

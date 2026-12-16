@@ -1,5 +1,5 @@
 use crate::os::sys::time::time;
-use core::{ops::Deref, time::Duration};
+use core::time::Duration;
 
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(transparent)]

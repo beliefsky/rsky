@@ -9,6 +9,7 @@ impl OpenFlags {
     pub const EXCL: Self = Self(fs::O_EXCL); // 文件已存在则返回错误，与CREATE合用实现CREATE_NEW
     pub const TRUNC: Self = Self(fs::O_TRUNC); // 文件存在且以写方式打开时，长度截断为 0
     pub const APPEND: Self = Self(fs::O_APPEND); // 自动把文件偏移定位到末尾，实现追加写
+    pub const DIRECTORY: Self = Self(fs::O_DIRECTORY); // 文件夹
 
     pub const RDONLY: Self = Self(fs::O_RDONLY); // 只读模式
     pub const WRONLY: Self = Self(fs::O_WRONLY); // 只写模式

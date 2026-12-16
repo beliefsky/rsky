@@ -38,9 +38,6 @@ async fn test_file_read() -> io::Result<()> {
     let metadata = file
         .metadata(MetadataFlags::LEN.union(MetadataFlags::MODIFIED_TIME))
         .await?;
-    let (res, mut res_buf) = file.read(Vec::with_capacity(32)).await.into_parts();
-    let n = res?;
-    unsafe { res_buf.set_len(n) };
 
     if let Some(modified) = metadata.modified()
         && let Ok(modified) = modified.sub_time(SystemTime::UNIX_EPOCH)
@@ -50,6 +47,10 @@ async fn test_file_read() -> io::Result<()> {
     if let Some(file_len) = metadata.len() {
         println!("file size: {}", file_len);
     }
+
+    let (res, mut res_buf) = file.read(Vec::with_capacity(32)).await.into_parts();
+    let n = res?;
+    unsafe { res_buf.set_len(n) };
 
     println!("{}=====> {}", n, unsafe {
         str::from_utf8_unchecked(&res_buf[..n])
