@@ -1,3 +1,4 @@
+use alloc::{alloc::Allocator, boxed::Box, rc::Rc, sync::Arc};
 use core::{
     mem::{self, MaybeUninit},
     net::{Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV4, SocketAddrV6},
@@ -129,15 +130,79 @@ pub trait SockAddrArgs: 'static {
     fn addr_len_ptr(&self) -> (*const addr::SocketAddrStorage, net::Socklen);
 }
 
-impl<A: AsRef<dyn SockAddrArgs> + 'static> SockAddrArgs for A {
+impl<S> SockAddrArgs for &'static S
+where
+    S: SockAddrArgs + ?Sized,
+{
     #[inline]
     fn addr_family(&self) -> AddressFamily {
-        self.as_ref().addr_family()
+        (**self).addr_family()
     }
 
     #[inline]
     fn addr_len_ptr(&self) -> (*const addr::SocketAddrStorage, net::Socklen) {
-        self.as_ref().addr_len_ptr()
+        (**self).addr_len_ptr()
+    }
+}
+
+impl<S> SockAddrArgs for &'static mut S
+where
+    S: SockAddrArgs + ?Sized,
+{
+    #[inline]
+    fn addr_family(&self) -> AddressFamily {
+        (**self).addr_family()
+    }
+
+    #[inline]
+    fn addr_len_ptr(&self) -> (*const addr::SocketAddrStorage, net::Socklen) {
+        (**self).addr_len_ptr()
+    }
+}
+
+impl<S, A> SockAddrArgs for Box<S, A>
+where
+    S: SockAddrArgs + ?Sized + 'static,
+    A: Allocator + 'static,
+{
+    #[inline]
+    fn addr_family(&self) -> AddressFamily {
+        (**self).addr_family()
+    }
+
+    #[inline]
+    fn addr_len_ptr(&self) -> (*const addr::SocketAddrStorage, net::Socklen) {
+        (**self).addr_len_ptr()
+    }
+}
+
+impl<S> SockAddrArgs for Rc<S>
+where
+    S: SockAddrArgs + ?Sized + 'static,
+{
+    #[inline]
+    fn addr_family(&self) -> AddressFamily {
+        (**self).addr_family()
+    }
+
+    #[inline]
+    fn addr_len_ptr(&self) -> (*const addr::SocketAddrStorage, net::Socklen) {
+        (**self).addr_len_ptr()
+    }
+}
+
+impl<S> SockAddrArgs for Arc<S>
+where
+    S: SockAddrArgs + ?Sized + 'static,
+{
+    #[inline]
+    fn addr_family(&self) -> AddressFamily {
+        (**self).addr_family()
+    }
+
+    #[inline]
+    fn addr_len_ptr(&self) -> (*const addr::SocketAddrStorage, net::Socklen) {
+        (**self).addr_len_ptr()
     }
 }
 
@@ -158,10 +223,24 @@ pub trait SockAddrArgsMut: 'static {
     fn addr_reset_len_mut_ptr(&mut self) -> (*mut addr::SocketAddrStorage, *mut net::Socklen);
 }
 
-impl<T: AsMut<dyn SockAddrArgsMut> + 'static> SockAddrArgsMut for T {
+impl<S> SockAddrArgsMut for &'static mut S
+where
+    S: SockAddrArgsMut + ?Sized,
+{
     #[inline]
     fn addr_reset_len_mut_ptr(&mut self) -> (*mut addr::SocketAddrStorage, *mut net::Socklen) {
-        self.as_mut().addr_reset_len_mut_ptr()
+        (**self).addr_reset_len_mut_ptr()
+    }
+}
+
+impl<S, A> SockAddrArgsMut for Box<S, A>
+where
+    S: SockAddrArgsMut + ?Sized + 'static,
+    A: Allocator + 'static,
+{
+    #[inline]
+    fn addr_reset_len_mut_ptr(&mut self) -> (*mut addr::SocketAddrStorage, *mut net::Socklen) {
+        (**self).addr_reset_len_mut_ptr()
     }
 }
 

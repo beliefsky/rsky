@@ -1,5 +1,6 @@
 use crate::os::sys::net;
 
+#[derive(Clone, Copy)]
 #[repr(transparent)]
 pub struct RecvFlags(u32);
 
@@ -18,6 +19,7 @@ impl RecvFlags {
     }
 }
 
+#[derive(Clone, Copy)]
 #[repr(transparent)]
 pub struct SendFlags(u32);
 
@@ -37,6 +39,7 @@ impl SendFlags {
     }
 }
 
+#[derive(Clone, Copy)]
 #[repr(transparent)]
 pub struct Shutdown(i32);
 

@@ -23,12 +23,6 @@ pub struct Socket {
 }
 
 impl Socket {
-    pub fn from_fd(fd: OwnedFd) -> io::Result<Self> {
-        Ok(Self {
-            socket: Attacher::new(fd)?,
-        })
-    }
-
     pub async fn new(
         domain: AddressFamily,
         ty: SocketType,
@@ -144,6 +138,12 @@ impl Socket {
         } else {
             BufResult::new(Ok(0), buffer)
         }
+    }
+
+    fn from_fd(fd: OwnedFd) -> io::Result<Self> {
+        Ok(Self {
+            socket: Attacher::new(fd)?,
+        })
     }
 
     fn shared_fd(&self) -> SharedFd<OwnedFd> {

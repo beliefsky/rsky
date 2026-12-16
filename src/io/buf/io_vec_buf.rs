@@ -1,5 +1,5 @@
 use super::{IoBuf, IoBufMut};
-use alloc::{boxed::Box, rc::Rc, sync::Arc, vec::Vec};
+use alloc::{alloc::Allocator, boxed::Box, rc::Rc, sync::Arc, vec::Vec};
 use core::{iter::Iterator, mem::MaybeUninit};
 
 pub trait IoVectoredBuf: 'static {
@@ -14,7 +14,10 @@ pub trait IoVectoredBuf: 'static {
     }
 }
 
-impl<B: IoVectoredBuf + ?Sized> IoVectoredBuf for &'static B {
+impl<B> IoVectoredBuf for &'static B
+where
+    B: IoVectoredBuf + ?Sized,
+{
     #[inline]
     fn pos_ref(&self) -> impl Iterator<Item = &[u8]> {
         (**self).pos_ref()
@@ -31,7 +34,10 @@ impl<B: IoVectoredBuf + ?Sized> IoVectoredBuf for &'static B {
     }
 }
 
-impl<B: IoVectoredBuf + ?Sized> IoVectoredBuf for &'static mut B {
+impl<B> IoVectoredBuf for &'static mut B
+where
+    B: IoVectoredBuf + ?Sized,
+{
     #[inline]
     fn pos_ref(&self) -> impl Iterator<Item = &[u8]> {
         (**self).pos_ref()
@@ -48,7 +54,11 @@ impl<B: IoVectoredBuf + ?Sized> IoVectoredBuf for &'static mut B {
     }
 }
 
-impl<B: IoVectoredBuf + ?Sized + 'static> IoVectoredBuf for Box<B> {
+impl<B, A> IoVectoredBuf for Box<B, A>
+where
+    B: IoVectoredBuf + ?Sized + 'static,
+    A: Allocator + 'static,
+{
     #[inline]
     fn pos_ref(&self) -> impl Iterator<Item = &[u8]> {
         (**self).pos_ref()
@@ -65,7 +75,10 @@ impl<B: IoVectoredBuf + ?Sized + 'static> IoVectoredBuf for Box<B> {
     }
 }
 
-impl<B: IoVectoredBuf + ?Sized + 'static> IoVectoredBuf for Rc<B> {
+impl<B> IoVectoredBuf for Rc<B>
+where
+    B: IoVectoredBuf + ?Sized + 'static,
+{
     #[inline]
     fn pos_ref(&self) -> impl Iterator<Item = &[u8]> {
         (**self).pos_ref()
@@ -82,7 +95,10 @@ impl<B: IoVectoredBuf + ?Sized + 'static> IoVectoredBuf for Rc<B> {
     }
 }
 
-impl<B: IoVectoredBuf + ?Sized + 'static> IoVectoredBuf for Arc<B> {
+impl<B> IoVectoredBuf for Arc<B>
+where
+    B: IoVectoredBuf + ?Sized + 'static,
+{
     #[inline]
     fn pos_ref(&self) -> impl Iterator<Item = &[u8]> {
         (**self).pos_ref()
@@ -219,7 +235,11 @@ impl<B: IoVectoredBufMut + ?Sized> IoVectoredBufMut for &'static mut B {
     }
 }
 
-impl<B: IoVectoredBufMut + ?Sized + 'static> IoVectoredBufMut for Box<B> {
+impl<B, A> IoVectoredBufMut for Box<B, A>
+where
+    B: IoVectoredBufMut + ?Sized + 'static,
+    A: Allocator + 'static,
+{
     #[inline]
     fn spare_mut(&mut self) -> impl Iterator<Item = &mut [MaybeUninit<u8>]> {
         (**self).spare_mut()

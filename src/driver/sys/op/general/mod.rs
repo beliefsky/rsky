@@ -1,8 +1,7 @@
-use std::os::fd::AsFd;
+mod iour;
 
 use crate::io::{IoBuf, IoBufMut, IoVectoredBuf, IoVectoredBufMut};
-
-mod iour;
+use std::os::fd::AsFd;
 
 pub struct Read<F, B>
 where
@@ -56,8 +55,8 @@ where
     B: IoBufMut,
 {
     pub(crate) fd: F,
-    pub(crate) offset: u64,
     pub(crate) buffer: B,
+    pub(crate) offset: u64,
 }
 
 impl<F, B> ReadAt<F, B>
@@ -65,8 +64,8 @@ where
     F: AsFd,
     B: IoBufMut,
 {
-    pub fn new(fd: F, offset: u64, buffer: B) -> Self {
-        Self { fd, offset, buffer }
+    pub fn new(fd: F, buffer: B, offset: u64) -> Self {
+        Self { fd, buffer, offset }
     }
 
     pub fn into_inner(self) -> B {
@@ -80,8 +79,8 @@ where
     B: IoBuf,
 {
     pub(crate) fd: F,
-    pub(crate) offset: u64,
     pub(crate) buffer: B,
+    pub(crate) offset: u64,
 }
 
 impl<F, B> WriteAt<F, B>
@@ -89,8 +88,8 @@ where
     F: AsFd,
     B: IoBuf,
 {
-    pub fn new(fd: F, offset: u64, buffer: B) -> Self {
-        Self { fd, offset, buffer }
+    pub fn new(fd: F, buffer: B, offset: u64) -> Self {
+        Self { fd, buffer, offset }
     }
 
     pub fn into_inner(self) -> B {
@@ -150,8 +149,8 @@ where
     B: IoVectoredBufMut,
 {
     pub(crate) fd: F,
-    pub(crate) offset: u64,
     pub(crate) buffer: B,
+    pub(crate) offset: u64,
 }
 
 impl<F, B> ReadVectoredAt<F, B>
@@ -159,8 +158,8 @@ where
     F: AsFd,
     B: IoVectoredBufMut,
 {
-    pub fn new(fd: F, offset: u64, buffer: B) -> Self {
-        Self { fd, offset, buffer }
+    pub fn new(fd: F, buffer: B, offset: u64) -> Self {
+        Self { fd, buffer, offset }
     }
 
     pub fn into_inner(self) -> B {
@@ -174,8 +173,8 @@ where
     B: IoVectoredBuf,
 {
     pub(crate) fd: F,
-    pub(crate) offset: u64,
     pub(crate) buffer: B,
+    pub(crate) offset: u64,
 }
 
 impl<F, B> WriteVectoredAt<F, B>
@@ -183,8 +182,8 @@ where
     F: AsFd,
     B: IoVectoredBuf,
 {
-    pub fn new(fd: F, offset: u64, buffer: B) -> Self {
-        Self { fd, offset, buffer }
+    pub fn new(fd: F, buffer: B, offset: u64) -> Self {
+        Self { fd, buffer, offset }
     }
 
     pub fn into_inner(self) -> B {

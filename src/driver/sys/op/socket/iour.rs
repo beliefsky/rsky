@@ -12,7 +12,10 @@ use crate::{
     io::{self, IoBuf, IoBufMut, IoVectoredBuf, IoVectoredBufMut},
     os::{
         io::IoVec,
-        net::{self, Msghdr, SockAddrArgs, SockAddrArgsMut},
+        net::{
+            SockAddrArgs, SockAddrArgsMut,
+            sys::{self, Msghdr},
+        },
     },
 };
 
@@ -22,7 +25,7 @@ unsafe impl OpCode for CreateSocket {
     fn create_entry(&mut self, _: &mut Self::Control) -> OpEntry {
         opcode::Socket::new(
             self.domain.as_raw() as _,
-            self.socket_type.as_raw() as i32 | net::SOCK_CLOEXEC,
+            self.socket_type.as_raw() as i32 | sys::SOCK_CLOEXEC,
             self.protocol.map(|p| p.as_raw().get()).unwrap_or_default() as _,
         )
         .build()
@@ -84,7 +87,7 @@ where
             addr_ptr as _,
             len_ptr,
         )
-        .flags(net::SOCK_CLOEXEC)
+        .flags(sys::SOCK_CLOEXEC)
         .build();
         entry.into()
     }

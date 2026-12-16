@@ -1,6 +1,7 @@
+pub(crate) mod fs;
 pub(crate) mod io;
-
 pub(crate) mod net;
+pub(crate) mod time;
 
 use core::mem::MaybeUninit;
 
