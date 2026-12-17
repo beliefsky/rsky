@@ -8,7 +8,7 @@ use super::{
 use crate::{
     driver::{OpCode, OpEntry},
     io::{IoBuf, IoBufMut, IoVectoredBuf, IoVectoredBufMut},
-    os::io::IoVec,
+    os::io::sys::IoVec,
 };
 
 unsafe impl<F, B> OpCode for Read<F, B>

@@ -11,7 +11,7 @@ use crate::{
     driver::{Extra, OpCode, OpEntry},
     io::{self, IoBuf, IoBufMut, IoVectoredBuf, IoVectoredBufMut},
     os::{
-        io::IoVec,
+        io::sys::IoVec,
         net::{
             SockAddrArgs, SockAddrArgsMut,
             sys::{self, Msghdr},
