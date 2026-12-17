@@ -43,17 +43,17 @@ impl Dir {
 
     #[inline]
     pub async fn open_file<P: PathArgs>(&self, path: P) -> io::Result<File> {
-        self.open_file_with(path, &File::open_opts()).await
+        File::open_opts().open_at(&self.inner, path).await
     }
 
     #[inline]
     pub async fn create_file<P: PathArgs>(&self, path: P) -> io::Result<File> {
-        self.open_file_with(path, &File::create_opts()).await
+        File::create_opts().open_at(&self.inner, path).await
     }
 
     #[inline]
     pub async fn create_new_file<P: PathArgs>(&self, path: P) -> io::Result<File> {
-        self.open_file_with(path, &File::create_new_opts()).await
+        File::create_new_opts().open_at(&self.inner, path).await
     }
 
     #[inline]
