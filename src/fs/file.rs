@@ -28,34 +28,22 @@ impl File {
         .union(Mode::IROTH)
         .union(Mode::IWOTH);
 
+    #[inline]
     pub async fn open<P: PathArgs>(path: P) -> io::Result<Self> {
-        Self::opts().flags(OpenFlags::RDONLY).open(path).await
+        Self::open_opts().open(path).await
     }
 
+    #[inline]
     pub async fn create<P: PathArgs>(path: P) -> io::Result<Self> {
-        Self::opts()
-            .flags(
-                OpenFlags::WRONLY
-                    .union(OpenFlags::CREATE)
-                    .union(OpenFlags::TRUNC),
-            )
-            .mode(Self::DEFAULT)
-            .open(path)
-            .await
+        Self::create_opts().open(path).await
     }
 
+    #[inline]
     pub async fn create_new<P: PathArgs>(path: P) -> io::Result<Self> {
-        Self::opts()
-            .flags(
-                OpenFlags::WRONLY
-                    .union(OpenFlags::CREATE)
-                    .union(OpenFlags::EXCL),
-            )
-            .mode(Self::DEFAULT)
-            .open(path)
-            .await
+        Self::create_new_opts().open(path).await
     }
 
+    #[inline]
     pub fn opts() -> FileOptions {
         FileOptions::default()
     }
@@ -67,13 +55,17 @@ impl File {
             .map(|_| ())
     }
 
+    #[inline]
     pub async fn sync_all(&self) -> io::Result<()> {
         self.sync_impl(true).await
     }
+
+    #[inline]
     pub async fn sync_data(&self) -> io::Result<()> {
         self.sync_impl(false).await
     }
 
+    #[inline]
     pub async fn metadata(&self, flags: MetadataFlags) -> io::Result<Metadata> {
         Metadata::from_get(self, flags).await
     }
@@ -88,6 +80,7 @@ impl File {
         }
     }
 
+    #[inline]
     pub async fn remove<P: PathArgs>(path: P) -> io::Result<()> {
         general::remove(path, false).await
     }
@@ -180,10 +173,46 @@ impl File {
         }
     }
 
+    #[inline]
     pub(super) fn shared_fd(&self) -> SharedFd<OwnedFd> {
         self.fs.shared_fd()
     }
 
+    pub(super) fn open_opts() -> FileOptions {
+        let mut opts = Self::opts();
+
+        opts.flags(OpenFlags::RDONLY);
+
+        opts
+    }
+
+    pub(super) fn create_opts() -> FileOptions {
+        let mut opts = Self::opts();
+
+        opts.flags(
+            OpenFlags::WRONLY
+                .union(OpenFlags::CREATE)
+                .union(OpenFlags::TRUNC),
+        )
+        .mode(Self::DEFAULT);
+
+        opts
+    }
+
+    pub(super) fn create_new_opts() -> FileOptions {
+        let mut opts = Self::opts();
+
+        opts.flags(
+            OpenFlags::WRONLY
+                .union(OpenFlags::CREATE)
+                .union(OpenFlags::EXCL),
+        )
+        .mode(Self::DEFAULT);
+
+        opts
+    }
+
+    #[inline]
     fn from_fd(fd: OwnedFd) -> io::Result<Self> {
         Ok(Self {
             fs: Attacher::new(fd)?,
@@ -232,15 +261,18 @@ pub struct FileOptions {
 }
 
 impl FileOptions {
+    #[inline]
     pub fn new() -> Self {
         Self::default()
     }
 
+    #[inline]
     pub fn flags(&mut self, flags: OpenFlags) -> &mut Self {
         self.flags = flags;
         self
     }
 
+    #[inline]
     pub fn mode(&mut self, mode: Mode) -> &mut Self {
         self.mode = mode;
         self
