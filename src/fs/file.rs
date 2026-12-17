@@ -9,7 +9,9 @@ use crate::{
         },
     },
     fs::general,
-    io::{self, AsyncRead, BufResult, IoBuf, IoBufMut, IoVectoredBuf, IoVectoredBufMut},
+    io::{
+        self, AsyncRead, AsyncWrite, BufResult, IoBuf, IoBufMut, IoVectoredBuf, IoVectoredBufMut,
+    },
     os::fs::{CurrentDir, Metadata, MetadataFlags, Mode, OpenFlags, PathArgs},
     runtime::{self, Attacher},
 };
@@ -252,6 +254,38 @@ impl AsyncRead for &File {
         buf: B,
     ) -> impl Future<Output = BufResult<usize, B>> {
         (*self).read_vectored(buf)
+    }
+}
+
+impl AsyncWrite for File {
+    fn write<B: IoBuf>(&mut self, buf: B) -> impl Future<Output = BufResult<usize, B>> {
+        (&*self).write(buf)
+    }
+    fn write_vectored<B: IoVectoredBuf>(
+        &mut self,
+        buf: B,
+    ) -> impl Future<Output = BufResult<usize, B>> {
+        (&*self).write_vectored(buf)
+    }
+
+    fn flush(&mut self) -> impl Future<Output = io::Result<()>> {
+        async { Ok(()) }
+    }
+}
+
+impl AsyncWrite for &File {
+    fn write<B: IoBuf>(&mut self, buf: B) -> impl Future<Output = BufResult<usize, B>> {
+        (*self).write(buf)
+    }
+    fn write_vectored<B: IoVectoredBuf>(
+        &mut self,
+        buf: B,
+    ) -> impl Future<Output = BufResult<usize, B>> {
+        (*self).write_vectored(buf)
+    }
+
+    fn flush(&mut self) -> impl Future<Output = io::Result<()>> {
+        async { Ok(()) }
     }
 }
 
