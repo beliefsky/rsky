@@ -29,7 +29,7 @@ use notify::Notifier;
 use crate::{
     driver::{ProactorBuilder, key::ErasedKey, sys::extra::IourExtra},
     io::{self, Error, ErrorKind},
-    os::io::Errno,
+    os::{io::Errno, signal::sys},
 };
 
 #[repr(transparent)]
@@ -230,17 +230,11 @@ impl Driver {
 
             unsafe { submitter.enter(to_submit, want_sqe as u32, flags.bits(), Some(&args)) }
         } else {
-            #[repr(C)] //libc::sigset_t
-            pub struct sigset_t {
-                #[cfg(target_pointer_width = "32")]
-                __val: [u32; 32],
-                #[cfg(target_pointer_width = "64")]
-                __val: [u64; 16],
-            }
-
             let flags = EnterFlags::GETEVENTS | EnterFlags::NO_IOWAIT;
 
-            unsafe { submitter.enter::<sigset_t>(to_submit, want_sqe as u32, flags.bits(), None) }
+            unsafe {
+                submitter.enter::<sys::Sigset>(to_submit, want_sqe as u32, flags.bits(), None)
+            }
         }
     }
 

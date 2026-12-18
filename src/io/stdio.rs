@@ -7,9 +7,9 @@ use crate::{
     runtime,
 };
 
-pub struct StdIn;
+pub struct Stdin;
 
-impl StdIn {
+impl Stdin {
     pub async fn read<B: IoBufMut>(&self, mut buffer: B) -> BufResult<usize, B> {
         if !buffer.spare_is_empty() {
             runtime::submit(Read::new(Stdio::IN, buffer))
@@ -31,7 +31,7 @@ impl StdIn {
     }
 }
 
-impl AsyncRead for StdIn {
+impl AsyncRead for Stdin {
     fn read<B: IoBufMut>(&mut self, buf: B) -> impl Future<Output = BufResult<usize, B>> {
         (&*self).read(buf)
     }
@@ -43,7 +43,7 @@ impl AsyncRead for StdIn {
     }
 }
 
-impl AsyncRead for &StdIn {
+impl AsyncRead for &Stdin {
     fn read<B: IoBufMut>(&mut self, buf: B) -> impl Future<Output = BufResult<usize, B>> {
         (*self).read(buf)
     }
@@ -55,9 +55,9 @@ impl AsyncRead for &StdIn {
     }
 }
 
-pub struct StdOut;
+pub struct Stdout;
 
-impl StdOut {
+impl Stdout {
     pub async fn write<B: IoBuf>(&self, buffer: B) -> BufResult<usize, B> {
         if !buffer.pos_is_empty() {
             runtime::submit(Write::new(Stdio::OUT, buffer))
@@ -78,7 +78,7 @@ impl StdOut {
     }
 }
 
-impl AsyncWrite for StdOut {
+impl AsyncWrite for Stdout {
     fn write<B: IoBuf>(&mut self, buf: B) -> impl Future<Output = BufResult<usize, B>> {
         (&*self).write(buf)
     }
@@ -94,7 +94,7 @@ impl AsyncWrite for StdOut {
     }
 }
 
-impl AsyncWrite for &StdOut {
+impl AsyncWrite for &Stdout {
     fn write<B: IoBuf>(&mut self, buf: B) -> impl Future<Output = BufResult<usize, B>> {
         (*self).write(buf)
     }
@@ -110,9 +110,9 @@ impl AsyncWrite for &StdOut {
     }
 }
 
-pub struct StdErr;
+pub struct Stderr;
 
-impl StdErr {
+impl Stderr {
     pub async fn write<B: IoBuf>(&self, buffer: B) -> BufResult<usize, B> {
         if !buffer.pos_is_empty() {
             runtime::submit(Write::new(Stdio::ERR, buffer))
@@ -133,7 +133,7 @@ impl StdErr {
     }
 }
 
-impl AsyncWrite for StdErr {
+impl AsyncWrite for Stderr {
     fn write<B: IoBuf>(&mut self, buf: B) -> impl Future<Output = BufResult<usize, B>> {
         (&*self).write(buf)
     }
@@ -149,7 +149,7 @@ impl AsyncWrite for StdErr {
     }
 }
 
-impl AsyncWrite for &StdErr {
+impl AsyncWrite for &Stderr {
     fn write<B: IoBuf>(&mut self, buf: B) -> impl Future<Output = BufResult<usize, B>> {
         (*self).write(buf)
     }
