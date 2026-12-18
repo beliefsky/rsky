@@ -2,7 +2,7 @@ extern crate alloc;
 
 use rsky::{
     fs::File,
-    io::{self, AsyncWrite, IoBuf, IoBufExt, StdErr, StdOut},
+    io::{self, AsyncWrite, IoBuf, IoBufExt, Stderr, Stdout},
     os::{fs::MetadataFlags, time::SystemTime},
     runtime,
 };
@@ -12,13 +12,13 @@ fn test_file() -> io::Result<()> {
     let runtime = runtime::Runtime::new()?;
 
     runtime.block_on(async {
-        let _ = write_all(StdOut, "main\n").await;
+        let _ = write_all(Stdout, "main\n").await;
 
         if let Err(e) = test_file_create().await {
-            let _ = write_all(StdErr, format!("create file io error: {}\n", e)).await;
+            let _ = write_all(Stderr, format!("create file io error: {}\n", e)).await;
         }
         if let Err(e) = test_file_read().await {
-            let _ = write_all(StdErr, format!("open file io error: {}\n", e)).await;
+            let _ = write_all(Stderr, format!("open file io error: {}\n", e)).await;
         }
     });
     Ok(())
@@ -43,10 +43,10 @@ async fn test_file_read() -> io::Result<()> {
     if let Some(modified) = metadata.modified()
         && let Ok(modified) = modified.sub_time(SystemTime::UNIX_EPOCH)
     {
-        let _ = write_all(StdOut, format!("modified time: {:?}\n", modified)).await;
+        let _ = write_all(Stdout, format!("modified time: {:?}\n", modified)).await;
     }
     if let Some(file_len) = metadata.len() {
-        let _ = write_all(StdOut, format!("file size: {}\n", file_len)).await;
+        let _ = write_all(Stdout, format!("file size: {}\n", file_len)).await;
     }
 
     let (res, mut res_buf) = file.read(Vec::with_capacity(32)).await.into_parts();
@@ -54,7 +54,7 @@ async fn test_file_read() -> io::Result<()> {
     unsafe { res_buf.set_len(n) };
 
     let _ = write_all(
-        StdOut,
+        Stdout,
         format!("{}=====> {}\n", n, unsafe {
             str::from_utf8_unchecked(&res_buf[..n])
         }),
